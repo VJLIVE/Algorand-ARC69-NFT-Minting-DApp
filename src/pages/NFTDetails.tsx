@@ -1,10 +1,18 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ExternalLink, Copy, Share2, AlertTriangle, Eye, Info, Check, X, Hash, Tag, Image as ImageIcon, Sparkles } from "lucide-react";
+import toast from "react-hot-toast";
 
 const NFTDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [asset, setAsset] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [imageLoading, setImageLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
+  const [showFullImage, setShowFullImage] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const fetchAsset = async () => {
@@ -46,33 +54,330 @@ const NFTDetails = () => {
         setAsset({ ...assetInfoData, unitName, title, metadata });
       } catch (err) {
         setAsset(null);
+        toast.error('Failed to load NFT details');
       }
       setLoading(false);
     };
     fetchAsset();
   }, [id]);
 
+  const handleCopyAddress = async () => {
+    if (asset?.index) {
+      try {
+        await navigator.clipboard.writeText(asset.index.toString());
+        setCopied(true);
+        toast.success('Asset ID copied to clipboard!');
+        setTimeout(() => setCopied(false), 2000);
+      } catch (error) {
+        toast.error('Failed to copy to clipboard');
+      }
+    }
+  };
+
+  const handleShare = async () => {
+    if (asset?.index) {
+      const shareData = {
+        title: asset.params.name || asset.title || 'Algorand NFT',
+        text: `Check out this NFT: ${asset.params.name || asset.title || 'Unnamed NFT'}`,
+        url: window.location.href,
+      };
+
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+        } else {
+          await navigator.clipboard.writeText(window.location.href);
+          toast.success('Link copied to clipboard!');
+        }
+      } catch (error) {
+        console.error('Error sharing:', error);
+      }
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f2027] via-[#2c5364] to-[#232526]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-blue-400 border-opacity-50"></div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center"
+        >
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+            className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full mx-auto mb-4"
+          />
+          <p className="text-white text-xl font-light">Loading NFT Details...</p>
+        </motion.div>
       </div>
     );
   }
+
   if (!asset) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f2027] via-[#2c5364] to-[#232526]">
-        <p className="text-lg text-gray-300 bg-black/30 px-6 py-4 rounded-xl shadow-lg">NFT not found.</p>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center"
+        >
+          <AlertTriangle className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
+          <p className="text-lg text-gray-300 bg-black/30 backdrop-blur-sm px-6 py-4 rounded-xl shadow-lg">
+            NFT not found.
+          </p>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/mynfts')}
+            className="mt-4 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors duration-200"
+          >
+            Back to My NFTs
+          </motion.button>
+        </motion.div>
       </div>
     );
   }
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-start bg-gradient-to-br from-[#0f2027] via-[#2c5364] to-[#232526] py-12 px-2">
-      <div className="max-w-xl w-full mx-auto bg-white/10 border border-white/20 rounded-2xl shadow-2xl p-8 backdrop-blur-lg">
-        <h1 className="text-4xl font-extrabold mb-8 text-center text-blue-300 drop-shadow-lg tracking-tight">NFT Details</h1>
-        <div className="flex flex-col items-center">
-          {asset.metadata?.image ? (
-            <div className="flex items-center justify-center w-full mb-6">
+    <>
+      <div className="min-h-screen bg-gradient-to-br from-[#0f2027] via-[#2c5364] to-[#232526] py-8 px-4">
+        <div className="max-w-6xl mx-auto">
+          {/* Header */}
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center justify-between mb-8"
+          >
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => navigate('/mynfts')}
+              className="flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg text-white hover:bg-white/20 transition-all duration-200"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to My NFTs
+            </motion.button>
+            
+            <div className="flex gap-2">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleCopyAddress}
+                className="flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg text-white hover:bg-white/20 transition-all duration-200"
+              >
+                {copied ? <Info className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? 'Copied!' : 'Copy ID'}
+              </motion.button>
+              
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleShare}
+                className="flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg text-white hover:bg-white/20 transition-all duration-200"
+              >
+                <Share2 className="w-4 h-4" />
+                Share
+              </motion.button>
+            </div>
+          </motion.div>
+
+          {/* Main Content */}
+          <div className="grid lg:grid-cols-2 gap-8">
+            {/* Image Section */}
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+              className="space-y-4"
+            >
+              <div className="relative group">
+                {asset.metadata?.image ? (
+                  <div className="relative overflow-hidden rounded-2xl bg-black/20 backdrop-blur-sm border border-white/10">
+                    <img
+                      src={
+                        asset.metadata.image.startsWith("ipfs://")
+                          ? `https://ipfs.io/ipfs/${asset.metadata.image.replace("ipfs://", "")}`
+                          : asset.metadata.image
+                      }
+                      alt={asset.metadata.name || asset.title || "NFT"}
+                      className={`w-full h-auto max-h-[500px] object-contain transition-all duration-300 ${
+                        imageLoading ? 'opacity-0' : 'opacity-100'
+                      }`}
+                      onLoad={() => setImageLoading(false)}
+                      onError={() => {
+                        setImageError(true);
+                        setImageLoading(false);
+                      }}
+                    />
+                    
+                    {imageLoading && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                          className="w-8 h-8 border-2 border-blue-400 border-t-transparent rounded-full"
+                        />
+                      </div>
+                    )}
+                    
+                    {!imageError && !imageLoading && (
+                      <motion.button
+                        initial={{ opacity: 0 }}
+                        whileHover={{ opacity: 1 }}
+                        onClick={() => setShowFullImage(true)}
+                        className="absolute top-4 right-4 p-2 bg-black/50 backdrop-blur-sm rounded-lg text-white opacity-0 group-hover:opacity-100 transition-all duration-200"
+                      >
+                        <Eye className="w-5 h-5" />
+                      </motion.button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="w-full h-64 bg-gradient-to-br from-gray-800/50 via-gray-700/50 to-gray-900/50 rounded-2xl flex items-center justify-center border border-white/10 backdrop-blur-sm">
+                    <div className="text-center">
+                      <ImageIcon className="w-12 h-12 text-gray-500 mx-auto mb-2" />
+                      <span className="text-sm text-gray-400">No Image Available</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+
+            {/* Details Section */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2 }}
+              className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6"
+            >
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                <Sparkles className="w-6 h-6 text-blue-400" />
+                NFT Details
+              </h2>
+
+              <div className="space-y-4">
+                {/* Name */}
+                <div className="p-4 bg-white/5 rounded-lg border border-white/10">
+                  <label className="text-sm font-medium text-blue-400 flex items-center gap-2 mb-2">
+                    <Tag className="w-4 h-4" />
+                    Name
+                  </label>
+                  <p className="text-white font-medium text-lg">
+                    {asset.title || asset.metadata?.name || "Unnamed NFT"}
+                  </p>
+                </div>
+
+                {/* Unit Name */}
+                <div className="p-4 bg-white/5 rounded-lg border border-white/10">
+                  <label className="text-sm font-medium text-blue-400 flex items-center gap-2 mb-2">
+                    <Hash className="w-4 h-4" />
+                    Unit Name
+                  </label>
+                  <p className="text-white">
+                    {asset.unitName || "N/A"}
+                  </p>
+                </div>
+
+                {/* Asset ID */}
+                <div className="p-4 bg-white/5 rounded-lg border border-white/10">
+                  <label className="text-sm font-medium text-blue-400 flex items-center gap-2 mb-2">
+                    <Hash className="w-4 h-4" />
+                    Asset ID
+                  </label>
+                  <div className="flex items-center justify-between">
+                    <p className="text-white font-mono">
+                      {asset.index}
+                    </p>
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={handleCopyAddress}
+                      className="p-2 hover:bg-white/10 rounded-lg transition-colors duration-200"
+                    >
+                      {copied ? (
+                        <Check className="w-4 h-4 text-green-400" />
+                      ) : (
+                        <Copy className="w-4 h-4 text-gray-400" />
+                      )}
+                    </motion.button>
+                  </div>
+                </div>
+
+                {/* Description */}
+                {asset.metadata?.description && (
+                  <div className="p-4 bg-white/5 rounded-lg border border-white/10">
+                    <label className="text-sm font-medium text-blue-400 flex items-center gap-2 mb-2">
+                      <Info className="w-4 h-4" />
+                      Description
+                    </label>
+                    <p className="text-gray-300 leading-relaxed">
+                      {asset.metadata.description}
+                    </p>
+                  </div>
+                )}
+
+                {/* Metadata */}
+                {asset.metadata && Object.keys(asset.metadata).length > 0 && (
+                  <div className="p-4 bg-white/5 rounded-lg border border-white/10">
+                    <label className="text-sm font-medium text-blue-400 flex items-center gap-2 mb-2">
+                      <Info className="w-4 h-4" />
+                      Additional Properties
+                    </label>
+                    <div className="space-y-2">
+                      {Object.entries(asset.metadata)
+                        .filter(([key]) => !['name', 'description', 'image'].includes(key))
+                        .map(([key, value]) => (
+                          <div key={key} className="flex justify-between items-center">
+                            <span className="text-gray-400 capitalize">{key}:</span>
+                            <span className="text-white text-sm">
+                              {typeof value === 'string' ? value : JSON.stringify(value)}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* External Link */}
+                {asset.params?.url && (
+                  <motion.a
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    href={
+                      asset.params.url.startsWith("ipfs://")
+                        ? `https://ipfs.io/ipfs/${asset.params.url.replace("ipfs://", "")}`
+                        : asset.params.url
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 w-full p-4 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-medium transition-all duration-200"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    View on IPFS
+                  </motion.a>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      {/* Full Screen Image Modal */}
+      <AnimatePresence>
+        {showFullImage && asset.metadata?.image && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowFullImage(false)}
+            className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-4xl max-h-[90vh] bg-black/20 rounded-2xl overflow-hidden border border-white/20"
+            >
               <img
                 src={
                   asset.metadata.image.startsWith("ipfs://")
@@ -80,38 +385,21 @@ const NFTDetails = () => {
                     : asset.metadata.image
                 }
                 alt={asset.metadata.name || asset.title || "NFT"}
-                className="max-w-md w-full h-auto max-h-80 object-contain rounded-xl border-4 border-blue-400/40 shadow-lg bg-black/30"
-                style={{ background: "linear-gradient(135deg, #232526 0%, #2c5364 100%)" }}
+                className="max-w-full max-h-full object-contain"
               />
-            </div>
-          ) : (
-            <div className="w-full h-64 bg-gradient-to-br from-gray-800 via-gray-700 to-gray-900 rounded-xl flex items-center justify-center mb-6 border-2 border-gray-700">
-              <span className="text-xs text-gray-400">No Image</span>
-            </div>
-          )}
-          <p className="text-2xl font-bold text-blue-200 text-center mb-2" title={asset.title || asset.metadata?.name || "Unnamed NFT"}>
-            {asset.title || asset.metadata?.name || "Unnamed NFT"}
-          </p>
-          <p className="text-base text-gray-300 mb-1">
-            <span className="font-bold text-blue-400">Unit Name:</span> {asset.unitName || "-"}
-          </p>
-          <p className="text-base text-gray-300 mb-1">
-            <span className="font-bold text-blue-400">Title:</span> {asset.title || "-"}
-          </p>
-          <p className="font-mono text-base text-blue-400 break-words mb-2">
-            <span className="font-bold">Asset ID:</span> {asset["index"] || asset["asset-index"] || "-"}
-          </p>
-          <a
-            href={`https://testnet.explorer.perawallet.app/asset/${asset["index"] || asset["asset-index"]}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-400 text-xs mt-2 px-3 py-1 rounded-full bg-blue-400/10 hover:bg-blue-400/30 transition font-semibold shadow inline-block"
-          >
-            View on Explorer
-          </a>
-        </div>
-      </div>
-    </div>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setShowFullImage(false)}
+                className="absolute top-4 right-4 p-2 bg-black/50 backdrop-blur-sm rounded-lg text-white hover:bg-black/70 transition-all duration-200"
+              >
+                <X className="w-6 h-6" />
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 };
 
